@@ -6,4 +6,6 @@
     <string name="btn_problem_solver">حلول المشكلات البيئية 🧩</string>
     <string name="btn_dictionary">القاموس البيئي الشامل 📚</string>
     <string name="btn_impact_finder">كاشف الاثار البيئية 🎯</string>
+    <string name="btn_case_studies">السيناريوهات العملية 📋</string>
+    <string name="btn_project_cases">مشاكل وحلول المشروعات 🏗️</string>
 </resources>
