@@ -18,12 +18,16 @@ public class MainActivity extends Activity {
         Button btnProblemSolver = findViewById(R.id.btnProblemSolver);
         Button btnDictionary = findViewById(R.id.btnDictionary);
         Button btnImpactFinder = findViewById(R.id.btnImpactFinder);
+        Button btnCaseStudies = findViewById(R.id.btnCaseStudies);
+        Button btnProjectCases = findViewById(R.id.btnProjectCases);
 
         btnEis.setOnClickListener(v -> openTool("eis_generator.html"));
         btnAudit.setOnClickListener(v -> openTool("environmental_audit.html"));
         btnProblemSolver.setOnClickListener(v -> openTool("problem_solver_expert.html"));
         btnDictionary.setOnClickListener(v -> openTool("environmental_dictionary.html"));
         btnImpactFinder.setOnClickListener(v -> openTool("environmental_impact_finder.html"));
+        btnCaseStudies.setOnClickListener(v -> openTool("case_studies.html"));
+        btnProjectCases.setOnClickListener(v -> openTool("project_cases.html"));
     }
 
     private void openTool(String fileName) {
