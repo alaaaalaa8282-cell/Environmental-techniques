@@ -103,7 +103,7 @@ h1{font-size:1.55rem;margin:6px 0 2px;letter-spacing:0}
 .mxc.sel{outline:3px solid var(--ink);outline-offset:1px}.mxn{color:var(--muted)}
 @media (pointer:coarse){.ctlb{min-height:44px}.chip-btn{min-height:44px;padding:8px 14px}.btn{min-height:44px}.cell{min-height:56px}#sug button{min-height:48px}}
 /*V8*/.lnk2{display:block;background:none;border:0;padding:3px 0;font:inherit;font-size:.9rem;color:var(--accent);text-decoration:underline;cursor:pointer;text-align:start}.flash{animation:flashk 1.8s ease-out}@keyframes flashk{0%{background:rgba(224,160,0,.35);box-shadow:0 0 0 3px rgba(224,160,0,.45)}100%{background:transparent;box-shadow:0 0 0 3px transparent}}.backfab{display:none;position:fixed;left:12px;bottom:16px;z-index:60;background:var(--accent);color:#fff;border-radius:999px;box-shadow:0 2px 10px rgba(0,0,0,.3);overflow:hidden}.backfab.show{display:flex}.backfab button{background:none;border:0;color:#fff;font:inherit;font-size:.9rem;padding:10px 14px;cursor:pointer}#backX{border-inline-start:1px solid rgba(255,255,255,.35);padding-inline:12px}.pgp{margin:6px 0;color:var(--muted);font-size:.92rem}.pgd{margin:6px 0;border-inline-start:3px solid var(--accent);padding-inline-start:8px}.pgd>summary{cursor:pointer;font-weight:700;color:var(--ink);font-size:.95rem}.pgn{font-weight:400;color:var(--muted);font-size:.82rem;margin-inline-start:6px}.pg{margin:8px 0}.pgt{margin:10px 0 4px;font-size:.95rem;color:var(--ink);border-inline-start:3px solid var(--accent);padding-inline-start:8px}.inl{display:none;margin:4px 0 2px;padding:8px 10px;border-inline-start:3px solid var(--accent);background:var(--surface);border-radius:8px}.inl.show{display:block}.inl p{margin:4px 0;font-size:.92rem}.lnk{background:none;border:0;padding:3px 0;color:var(--accent);font:inherit;font-size:.9rem;cursor:pointer;text-decoration:underline}.why{margin:6px 0 2px;padding:8px 10px;border-radius:10px;background:var(--surface);font-size:.9rem}.srcit summary{cursor:pointer}.srcit>p{margin:4px 0;font-size:.92rem}
-@media print{.lnk,.inl,.backfab,.lnk2{display:none!important}
+@media print{.lnk,.inl,.backfab,.lnk2{display:none!important}.rec .inl.show{display:block!important}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .noprint{display:none!important}.prt,.prtonly{display:block!important}
   :root{--bg:#fff;--surface:#fff;--ink:#000;--muted:#333;--line:#999;--accent:#0F6B6E}
@@ -810,6 +810,25 @@ function solBody(k){
     (o.l ? '<p><b>قيوده:</b> '+esc(o.l)+'</p>' : '')+
     (o.x ? '<p><b>أمثلة:</b> '+esc(o.x)+'</p>' : '')+'</div>';
 }
+function VIEW(){ return state.view==='list'||state.view==='matrix' ? state.view : 'act'; }
+function actHTML(list){
+  var acts = {}, order = [];
+  list.forEach(function(r){ r.items.forEach(function(it){ var id = it.a[0]; if(!acts[id]){ acts[id] = {a:it.a, max:0, rows:[]}; order.push(id); } acts[id].max = Math.max(acts[id].max, it.sev); acts[id].rows.push({k:r.k, it:it}); }); });
+  order.sort(function(x,y){ return acts[y].max-acts[x].max || x-y; });
+  var h = '<p class="hint" style="margin:4px 0 8px;font-size:.88rem">كل مشكلة (نشاط) مكتوبة مرة واحدة، وتحتها المتأثرون بيها وبعدين حلولها ورصدها.</p>';
+  order.forEach(function(id, ix){
+    var o = acts[id], phs = o.a[3].split("").map(function(c){ return PHN[c]; }).join(" + "), key = "A"+id;
+    var open = state.open[key]!==undefined ? state.open[key] : ix<3;
+    o.rows.sort(function(x,y){ return y.it.sev-x.it.sev; });
+    h += '<section class="rec s'+o.max+(open?' open':'')+'" id="r-'+key+'"><button data-tg="'+key+'" aria-expanded="'+open+'"><span class="nm">'+esc(o.a[2])+'</span><span class="sev s'+o.max+'">'+SEV[o.max]+'</span><span class="cnt">'+o.rows.length+' متأثر</span><span class="caret" aria-hidden="true">‹</span></button><div class="body">';
+    h += '<div class="item" data-act="'+id+'" data-rk="'+o.rows[0].k+'" data-home="1"><div class="t"><span class="ph">'+phs+'</span></div>';
+    o.rows.forEach(function(x){
+      h += '<div class="p"><span aria-hidden="true">'+REC[x.k][1]+'</span> <b>'+esc(SHORT[x.k])+'</b> <span class="sev s'+x.it.sev+'">'+SEV[x.it.sev]+'</span><br>'+esc(x.it.path)+'</div>';
+    });
+    h += '<button type="button" class="lnk" data-src="'+id+'" aria-expanded="true">إخفاء التفاصيل ▴</button><div class="inl show" data-sl="">'+srcBody(o.a)+'</div></div></div></section>';
+  });
+  return h;
+}
 function matrixHTML(list){
   var rows = {}, order = []; window.__mx = {};
   list.forEach(function(r){ r.items.forEach(function(it){ var id = it.a[0]; if(!rows[id]){ rows[id] = {a:it.a, max:0}; order.push(id); } rows[id].max = Math.max(rows[id].max, it.sev); window.__mx[id+"|"+r.k] = it; }); });
@@ -1122,13 +1141,13 @@ function render(){
       });
       h += '</div>';
     }
-    h += '<div class="row-btns" style="margin-top:0"><button class="chip-btn'+(state.view==='matrix'?' on':'')+'" id="bView" aria-pressed="'+(state.view==='matrix')+'">عرض كمصفوفة (نشاط × متأثر)</button></div>';
+    h += '<div class="row-btns" style="margin-top:0" role="group" aria-label="طريقة العرض">'+[["act","حسب النشاط"],["list","حسب المتأثر"],["matrix","مصفوفة"]].map(function(v0){ return '<button class="chip-btn'+(VIEW()===v0[0]?' on':'')+'" data-vw="'+v0[0]+'" aria-pressed="'+(VIEW()===v0[0])+'">'+v0[1]+'</button>'; }).join("")+'</div>';
     h += '<div class="legend"><span><i style="background:var(--s1)"></i>منخفضة</span><span><i style="background:var(--s2)"></i>متوسطة</span><span><i style="background:var(--s3)"></i>عالية</span><span><i style="background:var(--s4)"></i>حرجة</span></div>';
     var have = {}; list.forEach(function(r){ have[r.k]=r; });
     h += '<div class="strip">';
     REC_ORDER.forEach(function(k){
       var r = have[k];
-      if(r) h += '<button class="cell s'+r.max+'" data-go="'+k+'">'+SHORT[k]+'<b>'+r.items.length+'</b></button>';
+      if(r) h += (VIEW()==='act' ? '<div class="cell s'+r.max+'">'+SHORT[k]+'<b>'+r.items.length+'</b></div>' : '<button class="cell s'+r.max+'" data-go="'+k+'">'+SHORT[k]+'<b>'+r.items.length+'</b></button>');
       else h += '<div class="cell s0">'+SHORT[k]+'<b>—</b></div>';
     });
     h += '</div>';
@@ -1141,8 +1160,8 @@ function render(){
     }
     var home = {}, MED = ["AIR","SWT","GWT","SOIL","SEA"];
     list.forEach(function(r0){ r0.items.forEach(function(it0){ var id0 = it0.a[0], m0 = MED.indexOf(r0.k); if(home[id0]===undefined) home[id0] = {k:r0.k, m:m0}; else if(m0>-1 && (home[id0].m<0 || m0<home[id0].m)) home[id0] = {k:r0.k, m:m0}; }); });
-    h += '<p class="hint" style="margin:4px 0 8px;font-size:.88rem">اضغط «الملوثات والحلول والرصد» تحت أي بند تفتح تفاصيله في مكانها. البند اللي بيظهر تحت أكتر من مستقبِل تفاصيله مكتوبة مرة واحدة، عند مصدره (الهواء أو المياه أو التربة).</p>';
-    if(state.view==='matrix' && list.length) h += matrixHTML(list); else list.forEach(function(r,ix){
+    if(VIEW()!=='act') h += '<p class="hint" style="margin:4px 0 8px;font-size:.88rem">اضغط «الملوثات والحلول والرصد» تحت أي بند تفتح تفاصيله في مكانها. البند اللي بيظهر تحت أكتر من مستقبِل تفاصيله مكتوبة مرة واحدة، عند مصدره (الهواء أو المياه أو التربة).</p>';
+    if(state.view==='matrix' && list.length) h += matrixHTML(list); else if(VIEW()==='act' && list.length) h += actHTML(list); else list.forEach(function(r,ix){
       var open = state.open[r.k]!==undefined ? state.open[r.k] : ix<3;
       h += '<section class="rec s'+r.max+(open?' open':'')+'" id="r-'+r.k+'"><button data-tg="'+r.k+'" aria-expanded="'+open+'"><span aria-hidden="true">'+REC[r.k][1]+'</span><span class="nm">'+esc(REC[r.k][0])+'</span><span class="sev s'+r.max+'">'+SEV[r.max]+'</span><span class="cnt">'+r.items.length+' بند</span><span class="caret" aria-hidden="true">‹</span></button><div class="body">';
       h += whyLine(r);
@@ -1153,7 +1172,7 @@ function render(){
       });
       h += '</div></section>';
     });
-    if(list.length) h += srcSection(list);
+    if(list.length && VIEW()!=='act') h += srcSection(list);
   }
   h += '<div class="row-btns"><button class="btn" id="bEdit">تعديل الأنشطة</button>'+(state.acts.length?'<button class="btn" id="bClient">📋 تقرير المشروع</button><button class="btn" id="bAdvisor">🧭 ملف المشروع</button><button class="btn" id="bCopy">نسخ كنص</button><button class="btn" id="bLink">نسخ رابط المشاركة</button><button class="btn" id="bPrint">طباعة</button>':'')+(state.proj>=0?'<button class="btn" id="bReset">رجوع للأنشطة الأصلية</button>':'')+'</div>';
   h += '<div class="card panel" id="panel"></div>';
@@ -1189,7 +1208,7 @@ function writeHash(){
     if(state.sz) P.push("sz="+state.sz);
     if(state.ctx) P.push("cx="+state.ctx.join(","));
     if(state.fuel) P.push("fu="+state.fuel);
-    if(state.view==="matrix") P.push("v=m");
+    if(state.view==="matrix") P.push("v=m"); else if(state.view==="list") P.push("v=l");
     if(COUNTRY==="EG") P.push("cn=eg");
     var cur = numSort(state.acts).join(",");
     if(state.proj<0 || cur!==numSort(state.base).join(",")) P.push("a="+cur);
@@ -1209,7 +1228,7 @@ function loadHash(){
   if(["s","l"].indexOf(m.sz)>-1) state.sz = m.sz;
   if(m.cx){ var cx = m.cx.split(",").filter(function(x){ return CTX.some(function(c){ return c[0]===x; }); }); state.ctx = cx.length ? cx : null; }
   if(["gas","liq","coal","elec"].indexOf(m.fu)>-1) state.fuel = m.fu;
-  if(m.v==="m") state.view = "matrix";
+  if(m.v==="m") state.view = "matrix"; else if(m.v==="l") state.view = "list";
   if(m.a!==undefined){ state.acts = m.a.split(",").map(Number).filter(function(x,i,arr){ return ACTBY[x] && arr.indexOf(x)===i; }); }
   state._fresh = 1; render(); syncQuick();
 }
@@ -1232,7 +1251,7 @@ document.addEventListener("click",function(e){
     bx.innerHTML = '<b>'+esc(a0[2])+' ← '+esc(REC[pr[1]][0])+'</b> — '+SEV[L0.sev]+'<br>'+esc(L0.path)+'<br><small>'+esc(a0[3].split("").map(function(c){ return PHN[c]; }).join(" + "))+' · '+esc(ovx(a0)[1])+'</small><p><b>الملوثات:</b> '+esc(ovx(a0)[0])+'</p>'+inlineP(a0[0]);
     return;
   }
-  if(t.id==="bView"){ state.view = state.view==="matrix" ? "list" : "matrix"; render(); return; }
+  if(t.dataset.vw){ state.view = t.dataset.vw; render(); return; }
   if(t.dataset.q!==undefined){ toggleQuick(+t.dataset.q, t); return; }
   if(t.dataset.ph){ state.phase = t.dataset.ph; render(); return; }
   if(t.dataset.sz){ state.sz = t.dataset.sz==='none' ? null : t.dataset.sz; render(); return; }
